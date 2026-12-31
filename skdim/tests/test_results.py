@@ -138,6 +138,18 @@ def test_danco_results():
 #    x = skdim.id.KNN(gamma=3).fit(data)
 
 
+def test_knn_subsamples_without_replacement():
+    # each subsample holds distinct points, as in the R package: a point
+    # drawn twice adds zero-length edges to the kNN graph and biases the
+    # estimate down
+    X = np.zeros((400, 6))
+    X[:, :3] = skdim.datasets.hyperBall(n=400, d=3, radius=1, random_state=0)
+    ps = np.arange(100, 401, 100)
+    for seed in range(5):
+        knn = skdim.id.KNN(k=3, ps=ps, M=3, random_state=seed).fit(X)
+        assert knn.dimension_ == 3
+
+
 def test_mada_results(data):
     #     assert np.allclose(skdim.id.Mada(local=True,k=20).fit(data).dimension_,np.array(ider.mada(data,local=True,k=20)))
     #
