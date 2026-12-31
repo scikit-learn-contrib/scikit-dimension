@@ -80,7 +80,7 @@ class KNN(GlobalEstimator):
 
         for i in range(Q):
             for j in range(self.M):
-                samp_ind = self._rng.randint(0, n, self._ps[i])
+                samp_ind = self._rng.choice(n, self._ps[i], replace=False)
                 for l in samp_ind:
                     L[i, j] += np.sum(
                         np.sort(dist[l, samp_ind])[1 : (self._k + 1)] ** self.gamma
