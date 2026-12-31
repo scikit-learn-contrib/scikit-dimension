@@ -192,6 +192,16 @@ def test_mada_results(data):
     )
 
 
+def test_mada_does_not_modify_distance_matrix(data):
+    # MADA fills the zero diagonal with the largest distance; it must do so on
+    # a copy, since the caller may reuse D (CorrInt(DM=True) expects zeros)
+    D = np.linalg.norm(data[:, None] - data[None, :], axis=-1)
+    D_orig = D.copy()
+    mada = skdim.id.MADA(DM=True).fit(D)
+    np.testing.assert_array_equal(D, D_orig)
+    assert np.allclose(mada.dimension_pw_, skdim.id.MADA().fit(data).dimension_pw_)
+
+
 def test_mle_results(data):
     #     assert np.allclose(
     #         (skdim.id.MLE().fit(data).dimension_,

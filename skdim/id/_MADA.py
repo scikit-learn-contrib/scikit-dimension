@@ -32,7 +32,7 @@ class MADA(LocalEstimator):
         if self.DM is False:
             distmat = squareform(pdist(X))
         else:
-            distmat = X
+            distmat = X.copy()
 
         distmat[distmat == 0] = np.max(distmat)
 
