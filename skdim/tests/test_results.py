@@ -253,6 +253,41 @@ def test_mle_results(data):
     )
 
 
+@pytest.mark.parametrize("approx", ["Haro", "guaranteed.convergence"])
+def test_mle_global_dnoise(data, approx):
+    # as in R maxLikGlobalDimEst: the distance-based estimate uses
+    # sqrt(2)*sigma, and 'guaranteed.convergence' multiplies the noise
+    # density by r
+    from scipy.integrate import quad
+    from scipy.stats import norm
+    from sklearn.neighbors import NearestNeighbors
+
+    est = skdim.id.MLE(
+        sigma=0.1,
+        dnoise="dnoiseGaussH",
+        integral_approximation=approx,
+        neighborhood_based=False,
+    ).fit(data, n_neighbors=10)
+    assert est.get_params()["dnoise"] == "dnoiseGaussH"
+
+    dists, _ = NearestNeighbors(n_neighbors=5).fit(data).kneighbors()
+    Rs = np.unique(dists)[:10]
+    sigma = np.sqrt(2) * 0.1
+    Rk, Rpr = Rs[-1], Rs[-1] + 100 * sigma
+    tol = {"epsrel": 1e-2, "epsabs": 1e-2}
+    total = 0
+    for Rj in Rs[:-1]:
+
+        def f(r, Rj=Rj):
+            w = 1 if approx == "Haro" else r
+            return w * norm.pdf(Rj, loc=r, scale=sigma)
+
+        num = quad(lambda r: f(r) * np.log(Rk / r), 0, Rpr, **tol)
+        den = quad(f, 0, Rpr, **tol)
+        total += num[0] / den[0]
+    assert est.dimension_ == pytest.approx((len(Rs) - 1) / total, rel=1e-6)
+
+
 def test_tle_results(data):
     #     assert np.allclose(np.round(skdim.id.TLE().fit(data).dimension_,4),radovanovic_estimators_matlab(data,k=20)['id_tle'])
     assert np.allclose(

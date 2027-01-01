@@ -231,13 +231,17 @@ class MLE(LocalEstimator):
         ]:
             raise ValueError("Unknown integral_approximation parameter")
 
-        if self.dnoise == "dnoiseGaussH":
-            self.dnoise = self._dnoiseGaussH
+        dnoise = self.dnoise
+        if dnoise == "dnoiseGaussH":
+            dnoise = self._dnoiseGaussH
 
-        if not self.integral_approximation == "Haro" and self.dnoise is not None:
-            self.dnoise = lambda r, s, sigma, k: r * self.dnoise(r, s, sigma, k)
+        if not self.integral_approximation == "Haro" and dnoise is not None:
+            dnoise_orig = dnoise
 
-        de = self._maxLikDimEstFromR_haro_approx(Rs, self.sigma)
+            def dnoise(r, s, sigma, k):
+                return r * dnoise_orig(r, s, sigma, k)
+
+        de = self._maxLikDimEstFromR_haro_approx(Rs, dnoise, sigma)
         if self.integral_approximation == "iteration":
             raise ValueError(
                 "integral_approximation='iteration' not implemented yet. See R intrinsicDimension package"
@@ -246,7 +250,7 @@ class MLE(LocalEstimator):
 
         return de
 
-    def _maxLikDimEstFromR_haro_approx(self, Rs, sigma):
+    def _maxLikDimEstFromR_haro_approx(self, Rs, dnoise, sigma):
         # if dnoise is the noise function this is the approximation used in Haro.
         # for 'guaranteed.convergence' dnoise should be r times the noise function
         # with 'unbiased' option, estimator is unbiased if no noise or boundary
@@ -255,7 +259,7 @@ class MLE(LocalEstimator):
         kfac = k - 2 if self.unbiased else k - 1
 
         Rk = np.max(Rs)
-        if self.dnoise is None:
+        if dnoise is None:
             return kfac / (np.sum(np.log(Rk / Rs)))
 
         Rpr = Rk + 100 * sigma
@@ -264,10 +268,10 @@ class MLE(LocalEstimator):
         denominator = np.repeat(np.nan, k - 1)
 
         def numInt(x):
-            return self.dnoise(x, Rj, sigma, self.n) * np.log(Rk / x)
+            return dnoise(x, Rj, sigma, self.n) * np.log(Rk / x)
 
         def denomInt(x):
-            return self.dnoise(x, Rj, sigma, self.n)
+            return dnoise(x, Rj, sigma, self.n)
 
         for j in range(k - 1):
             Rj = Rs[j]
