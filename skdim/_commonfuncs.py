@@ -259,6 +259,8 @@ class GlobalEstimator(BaseEstimator):  # , metaclass=DocInheritorBase):
                 self.dimension_pw_smooth_[i] = np.mean(
                     np.append(self.dimension_pw_[i], self.dimension_pw_[point_nn])
                 )
+        else:
+            vars(self).pop("dimension_pw_smooth_", None)
         return self
 
     def transform_pw(self, X=None):
@@ -447,6 +449,9 @@ class LocalEstimator(BaseEstimator):  # , metaclass=DocInheritorBase):
                     np.append(self.dimension_pw_[i], self.dimension_pw_[point_nn])
                 )
             self.is_fitted_pw_smooth_ = True
+        else:
+            vars(self).pop("dimension_pw_smooth_", None)
+            vars(self).pop("is_fitted_pw_smooth_", None)
         self.is_fitted_pw_ = True
         self.is_fitted_ = True
         return self

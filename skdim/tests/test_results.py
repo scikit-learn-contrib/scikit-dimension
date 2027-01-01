@@ -202,6 +202,20 @@ def test_mada_does_not_modify_distance_matrix(data):
     assert np.allclose(mada.dimension_pw_, skdim.id.MADA().fit(data).dimension_pw_)
 
 
+@pytest.mark.parametrize(
+    "estimator, fit",
+    [(skdim.id.MLE, "fit"), (skdim.id.MOM, "fit"), (skdim.id.lPCA, "fit_pw")],
+)
+def test_refit_without_smooth_drops_smooth_estimates(data, estimator, fit):
+    # a refit with smooth=False must not leave the previous fit's smoothed
+    # estimates behind for transform_pw to return
+    est = estimator()
+    getattr(est, fit)(data, smooth=True, n_neighbors=10)
+    getattr(est, fit)(data, smooth=False, n_neighbors=10)
+    assert not hasattr(est, "dimension_pw_smooth_")
+    assert isinstance(est.transform_pw(), np.ndarray)
+
+
 def test_mle_results(data):
     #     assert np.allclose(
     #         (skdim.id.MLE().fit(data).dimension_,
