@@ -135,6 +135,9 @@ class MLE(LocalEstimator):
                         np.append(self.dimension_pw_[i], self.dimension_pw_[point_nn])
                     )
                 self.is_fitted_pw_smooth_ = True
+            else:
+                vars(self).pop("dimension_pw_smooth_", None)
+                vars(self).pop("is_fitted_pw_smooth_", None)
             self.is_fitted_pw_ = True
 
         else:
